@@ -209,7 +209,7 @@ FanfoldPlugin::FanfoldPlugin( bool effect ) :
 	params[ PT_ORBIT ]       = ParamFromTurnRate( 0.0 );
 	params[ PT_DRIFT ]       = 0.0f;
 	params[ PT_SYNC ]        = static_cast< float >( Sync::Free );
-	params[ PT_LAYOUT_MIX ]  = 0.0f;
+	params[ PT_LAYOUT_MIX ]  = 0.3f;//the strips run on through the figure, not stop at it
 	params[ PT_SMOOTH ]      = ParamFromSmooth( 0.012 );
 	params[ PT_HOLD ]        = ParamFromHold( 0.15 );
 	params[ PT_MIX ]         = 1.0f;

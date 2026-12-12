@@ -224,6 +224,13 @@ std::string DisplayOf( unsigned int id, float v )
 	case PT_SPIN:
 	case PT_ORBIT: std::snprintf( buffer, sizeof( buffer ), "%.1f\xC2\xB0/s", TurnRateFromParam( v ) ); break;
 	case PT_HOLD: std::snprintf( buffer, sizeof( buffer ), "%.2f s", HoldFromParam( v ) ); break;
+	case PT_AMPLITUDE: std::snprintf( buffer, sizeof( buffer ), "%.3f", AmplitudeFromParam( v ) ); break;
+	case PT_WAVELENGTH: std::snprintf( buffer, sizeof( buffer ), "%.2f", WavelengthFromParam( v ) ); break;
+	case PT_CENTRE_X:
+	case PT_CENTRE_Y: std::snprintf( buffer, sizeof( buffer ), "%+.2f", CentreFromParam( v ) ); break;
+	case PT_BEVEL: std::snprintf( buffer, sizeof( buffer ), "%.2f", BevelFromParam( v ) ); break;
+	case PT_WARP_SCALE: std::snprintf( buffer, sizeof( buffer ), "%.2f", WarpScaleFromParam( v ) ); break;
+	case PT_SMOOTH: std::snprintf( buffer, sizeof( buffer ), "%.4f", SmoothFromParam( v ) ); break;
 	default: return {};
 	}
 	return buffer;

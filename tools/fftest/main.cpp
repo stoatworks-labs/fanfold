@@ -179,14 +179,14 @@ double smoothstepd( double a, double b, double x )
 /// darker brow, eyes and mouth, a warm skin and a blue shirt. Smooth, like a
 /// camera's picture after a little blur, with structure at three scales.
 /// Alpha is 1 except a soft vignette in the corners, so Mix's alpha is seen.
-Floats portrait( int width, int height )
+Floats portrait( int width, int height, double shift = 0.0 )
 {
 	Floats out( static_cast< size_t >( width ) * height * 4 );
 	const double aspect = static_cast< double >( width ) / height;
 	for( int j = 0; j < height; ++j )
 		for( int i = 0; i < width; ++i )
 		{
-			const double x = ( i + 0.5 ) / height - 0.5 * aspect, y = ( j + 0.5 ) / height - 0.5;
+			const double x = ( i + 0.5 ) / height - 0.5 * aspect - shift, y = ( j + 0.5 ) / height - 0.5;
 			//The wall: a gradient, lighter top left.
 			double r = 0.25 + 0.18 * ( 0.5 + y ) - 0.08 * x;
 			double g = r * 0.95, b = r * 1.05;
@@ -399,6 +399,7 @@ struct Rig
 	double timeOrigin = 0.0;  ///< in the host's unit
 	double timeScale  = 1.0;  ///< host units a second
 	bool beat         = false;///< feed a 120 BPM transport
+	bool moving       = false;///< the Over's portrait sways from side to side
 
 	ProcessOpenGLStruct process    = {};
 	FFGLTextureStruct inputStruct  = {};
@@ -521,6 +522,8 @@ struct Rig
 			plugin.SetTime( timeOrigin + seconds * timeScale );
 			if( beat )
 				plugin.SetBeatInfo( 120.0f, static_cast< float >( std::fmod( seconds / 2.0, 1.0 ) ) );
+			if( moving && plugin.IsEffect() )
+				SetInput( portrait( width, height, 0.08 * std::sin( 2.0 * kPi * seconds ) ), width, height );
 			++frame;
 			glBindFramebuffer( GL_FRAMEBUFFER, outputFBO );
 			glViewport( 0, 0, width, height );
@@ -1017,8 +1020,10 @@ int runFlow( const Perturb& perturb )
 		setUp( rig );
 		rig.Render( 1 );
 		const Floats first = rig.Output();
-		//Half a strip, then a whole one: n frames is n / 60 s.
-		const double halfT = 0.5 / rate;
+		//A quarter strip first, not a half: a Louvre sheet moved half a strip
+		//back is the one moved half a strip on, and the check would not see
+		//Flow running backwards. A quarter is 10 px at 360 lines, 5 at 180.
+		const double halfT = 0.25 / rate;
 		const int halfN    = static_cast< int >( std::lround( halfT * 60.0 ) );
 		rig.Render( halfN );
 		const Floats half = rig.Output();
@@ -1477,7 +1482,7 @@ int main( int argc, char** argv )
 	std::string outPath = "/tmp/fanfold.png";
 	std::vector< std::string > settings;
 	int width = 1280, height = 720, frames = 3;
-	bool over = false, beat = false;
+	bool over = false, beat = false, moving = false;
 	std::string mode;
 
 	for( int i = 1; i < argc; ++i )
@@ -1492,6 +1497,7 @@ int main( int argc, char** argv )
 			             "  --size WxH        render size (default 1280x720)\n"
 			             "  --frames N        frames before reading back (default 3), at 60 fps\n"
 			             "  --beat            drive a 120 BPM transport\n"
+			             "  --moving          the Over's portrait sways side to side, once a second\n"
 			             "  --set \"Name=V\"    a parameter by name; an option by number or element name\n"
 			             "  --list            every parameter, kind and default, then exit\n\n"
 			             "  --offline --flat --lambert --shadow --period --flow --clock --resize --state\n"
@@ -1508,6 +1514,8 @@ int main( int argc, char** argv )
 			over = true;
 		else if( argument == "--beat" )
 			beat = true;
+		else if( argument == "--moving" )
+			moving = true;
 		else if( argument == "--list" )
 			mode = "list";
 		else if( argument == "--size" && hasNext )
@@ -1575,7 +1583,8 @@ int main( int argc, char** argv )
 			result = 1;
 		else
 		{
-			rig.beat = beat;
+			rig.beat   = beat;
+			rig.moving = moving;
 			for( const std::string& setting : settings )
 			{
 				std::string error;
