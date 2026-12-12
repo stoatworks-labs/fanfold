@@ -1,8 +1,11 @@
 # fanfold
 
 > **AI-assisted project.** This codebase was created with [Claude](https://claude.com/claude-code)
-> (Anthropic), directed and reviewed by a human author. It has **never been
-> loaded into Resolume**. Everything below is measured by an offline harness
+> (Anthropic), directed and reviewed by a human author. It has been loaded into
+> **Resolume Arena 7.29.0 on macOS** and driven there over Arena's REST API: both
+> plugins register, every control as declared with its default, every control
+> changes Arena's own output, Mix 0 is the clip exactly and Sync follows Arena's
+> tempo (see [Status](#status)). Everything else is measured by an offline harness
 > that drives the real plugin class in a headless GL context. `fftest --flat`
 > requires flat paper to be exactly the Paper colour; `--lambert` checks each
 > face of a folded strip against the shading formula; `--shadow` checks a
@@ -115,10 +118,33 @@ same sheet at any raster.
 
 ## Status
 
-**v0.1.0, 2026-12-12, and honestly early.** Never loaded into Resolume, on any
-platform. Never built on Windows. A host-shaped loader (oxbow) reads both
-plugins' names, ids and types and renders through them. Everything below was
-built and measured on macOS (Apple Silicon).
+**v0.1.0, 2026-12-12, and honestly early.** Loaded into Resolume Arena 7.29.0 on
+macOS (below); never on Windows, never built there. A host-shaped loader (oxbow)
+reads both plugins' names, ids and types and renders through them. Everything
+below was built and measured on macOS (Apple Silicon).
+
+### In Resolume Arena 7.29.0, on macOS (2026-12-12)
+
+Driven over Arena's REST API, frames read back with its full-resolution monitor
+snapshots (1920x1080), in a fresh composition:
+
+- **Both register** with the right name, id and type: `SW Fanfold` FN01 as a video
+  source, `SW Fanfold Over` FN02 as a video effect. Nothing in Arena's log.
+- **The control surface is as declared**: 45 and 49 parameters (plus Arena's own
+  Opacity on the effect), in order, every default as the harness lists it.
+- **The source renders as the harness does**, grain and all.
+- **Every control is live in Arena's output**: 41 of 41 on the source and 44 of 44
+  on the Over, each measured against a zero noise floor (Flow, Spin, Orbit and
+  Drift stopped) and the context-bound ones in their own context (Arms on Spiral,
+  Sides on Polygon, Bevel on Terrace, the colours on Custom, and so on).
+- **Sync Beats follows Arena's tempo**: Lines at Flow 0.12 strips a beat moved 6, 11
+  and 17 px in 0.47 s at 60, 120 and 180 BPM (1 : 2 : 3; 11 px is the 0.24 strips/s
+  that 120 BPM asks for at 90 px a strip).
+- **Over, Mix 0** on `Beat 001.mov`: Arena's output equals the bare clip, **0**
+  difference over the whole frame.
+- Not tried in Arena: a live camera, Windows, other GPUs. A clip smaller than the
+  composition gets paper over its empty margin (the Over's output is opaque by
+  design).
 
 What is measured, on this machine. Every pixel check runs at two rasters,
 640x360 and 320x180, and its tolerance is derived for each:
@@ -156,7 +182,7 @@ sides):
 
 What is **not** verified, and is the honest limit of this release:
 
-- **It has never been in Resolume.** No Arena, no Avenue, no Windows build.
+- **Not in Avenue, not on Windows**, and not yet in front of a live camera.
 - **Smooth's blur** is not measured against a Gaussian.
 - **Sync Beats** changes the picture (the sweep) but nothing holds it to a bar.
 - **A heightfield, a directional disc lamp, no bounce light.** Curl's roll is

@@ -170,9 +170,12 @@ one-character mutant that must fail (`tools/mutate.sh`, 13 of 13):
 
 ## Assumed, not verified
 
-- **Never loaded into Resolume.** `oxbow probe` reads both names, ids and types
-  and `oxbow selftest` renders through both bundles; that is a host-shaped
-  loader, not Arena.
+- **Loaded into Resolume Arena 7.29.0 on macOS once (2026-12-12)**, over the REST
+  API with monitor snapshots: registration, the parameter surface and defaults,
+  every control live, Over Mix 0 exact and Sync Beats against Arena's tempo all
+  held (README, Status). Not tried there: a live camera, Avenue, Windows. Arena
+  renders at ~118 fps on this Mac's 120 Hz display; fanfold keeps no frame
+  history, so that changes nothing here (it broke delayline's ring sizing).
 - The **blur's σ** is not measured: no check compares Smooth against a
   Gaussian, and the box prefilter (lod > 0, from σ ≥ 6 px) is exercised only
   by the sweep and the looks, not by a numeric check. The box widens the
