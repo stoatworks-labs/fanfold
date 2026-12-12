@@ -30,6 +30,38 @@ that folds the paper along the picture.
 <sub>SW Fanfold at its defaults: Louvre on Blades, the Ember palette. Rendered
 by the plugin's offline harness (`fftest`), not captured from Resolume.</sub>
 
+<!-- downloads:start -->
+
+## Download
+
+**[v0.1.0](https://github.com/stoatworks-labs/fanfold/releases/tag/v0.1.0)** — prebuilt for macOS and Windows. Pick your platform:
+
+<details>
+<summary><b>macOS</b> — Universal (Apple Silicon + Intel)</summary>
+
+| Build | Download | Size |
+| --- | --- | --- |
+| Universal (Apple Silicon + Intel) · .dmg disk image | [`fanfold-0.1.0-macos-universal.dmg`](https://github.com/stoatworks-labs/fanfold/releases/download/v0.1.0/fanfold-0.1.0-macos-universal.dmg) | 430 KB |
+| Universal (Apple Silicon + Intel) · .zip archive | [`fanfold-macos-universal.zip`](https://github.com/stoatworks-labs/fanfold/releases/latest/download/fanfold-macos-universal.zip) | 377 KB |
+
+</details>
+
+<details>
+<summary><b>Windows</b> — x64</summary>
+
+| Build | Download | Size |
+| --- | --- | --- |
+| x64 · .exe installer | [`fanfold-0.1.0-windows-x86_64-setup.exe`](https://github.com/stoatworks-labs/fanfold/releases/download/v0.1.0/fanfold-0.1.0-windows-x86_64-setup.exe) | 253 KB |
+| x64 · .zip archive | [`fanfold-windows-x86_64.zip`](https://github.com/stoatworks-labs/fanfold/releases/latest/download/fanfold-windows-x86_64.zip) | 236 KB |
+
+</details>
+
+All builds, checksums and release notes: [github.com/stoatworks-labs/fanfold/releases](https://github.com/stoatworks-labs/fanfold/releases).
+
+macOS builds are signed and notarised and open normally. The Windows builds are unsigned, so SmartScreen warns once.
+
+<!-- downloads:end -->
+
 ## The one idea
 
 **A sheet of paper, scored along a band coordinate and folded.** Every layout
@@ -119,10 +151,28 @@ same sheet at any raster.
 ## Status
 
 **v0.1.0, 2026-12-12, and honestly early.** Loaded into Resolume Arena 7.29.0 on
-macOS (below). The Windows build compiles in CI; it has not yet been through
-Resolume on Windows. A host-shaped loader (oxbow)
+macOS, and through the fleet's Arena gate in Resolume Arena 7.27.1 on Windows
+(both below). A host-shaped loader (oxbow)
 reads both plugins' names, ids and types and renders through them. Everything
 below was built and measured on macOS (Apple Silicon).
+
+### In Resolume Arena 7.27.1, on Windows (the win-lab gate, 2026-12-12)
+
+The fleet's Arena gate (plugin-bench `arena/arenaprobe.py`, expectations in
+`expect/fanfold.json`) ran the release workflow's Windows build of 7356778, whose
+code is the tag's, in Arena 7.27.1 on win-lab: a VM with software rendering
+(llvmpipe), no GPU and no sound device. Both DLLs load, and register as
+`SW Fanfold` (FN01, a source) and `SW Fanfold Over` (FN02, an effect). The source
+is in Arena's source list, its 46 controls (with the User guide button) match
+their names, order, types, ranges and defaults, the two names at the 16-character
+limit are whole, and it renders (frame std 71.1).
+
+The gate stopped there: both runs lost Arena (the first to Windows updates
+restarting it about five minutes after boot, the second when Arena stopped
+answering on a host short of memory, about an hour and a half into the source's
+per-control checks). So on Windows the Over's controls and render, the per-control
+check and the log check are **not yet done**; the Over has only been seen to load
+and register there.
 
 ### In Resolume Arena 7.29.0, on macOS (2026-12-12)
 
@@ -145,7 +195,7 @@ snapshots (1920x1080), in a fresh composition:
   that 120 BPM asks for at 90 px a strip).
 - **Over, Mix 0** on `Beat 001.mov`: Arena's output equals the bare clip, **0**
   difference over the whole frame.
-- Not tried in Arena: a live camera, other GPUs, and (here) Windows. A clip smaller than the
+- Not tried in Arena: a live camera, other GPUs. A clip smaller than the
   composition gets paper over its empty margin (the Over's output is opaque by
   design).
 
@@ -185,8 +235,8 @@ sides):
 
 What is **not** verified, and is the honest limit of this release:
 
-- **Not in Avenue, not yet through Resolume on Windows**, and not yet in front of a
-  live camera.
+- **Not in Avenue, not on a real GPU on Windows**, and not yet in front of a live
+  camera.
 - **Smooth's blur** is not measured against a Gaussian.
 - **Sync Beats** changes the picture (the sweep) but nothing holds it to a bar.
 - **A heightfield, a directional disc lamp, no bounce light.** Curl's roll is
@@ -194,6 +244,11 @@ What is **not** verified, and is the honest limit of this release:
   march stops 3 strips out.
 - With Alternate, an odd Blades or Arms count meets itself in the other colour
   along one line.
+- Near the hub of Rings, Louvre and Curl can show a row of dark dots, and
+  Curl's edge can look aliased there.
+- **Flashing:** at the defaults it doesn't, but the source with Flow at its top,
+  the widest Rings and full Depth sweeps bands past three flashes a second over
+  a third of the frame. The guide has the details.
 
 Not in 0.1.0: audio input. An OpenFX port. A browser demo.
 

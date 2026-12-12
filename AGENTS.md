@@ -174,7 +174,7 @@ one-character mutant that must fail (`tools/mutate.sh`, 13 of 13):
 - **Loaded into Resolume Arena 7.29.0 on macOS once (2026-12-12)**, over the REST
   API with monitor snapshots: registration, the parameter surface and defaults,
   every control live, Over Mix 0 exact and Sync Beats against Arena's tempo all
-  held (README, Status). Not tried there: a live camera, Avenue, Windows. Arena
+  held (README, Status). Not tried there: a live camera, Avenue. Arena
   renders at ~118 fps on this Mac's 120 Hz display; fanfold keeps no frame
   history, so that changes nothing here (it broke delayline's ring sizing).
 - The **blur's σ** is not measured: no check compares Smooth against a
@@ -187,7 +187,8 @@ one-character mutant that must fail (`tools/mutate.sh`, 13 of 13):
 - Waves at an amplitude larger than a strip, and a lamp running along the
   strips, give hard-edged shadow blocks from the bounded march. Not wrong by
   the model; not pretty either.
-- **Windows** compiles in CI (release.yml); not yet run in Resolume there.
+- **Windows** compiles in CI (release.yml); the win-lab Arena gate (7.27.1, llvmpipe)
+  loads, registers and renders it (README, Status). Never on a real Windows GPU.
 - **Sync Beats** is exercised by the sweep (it changes the picture) but no
   check holds it to a bar.
 

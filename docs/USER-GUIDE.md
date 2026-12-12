@@ -23,8 +23,9 @@ not captured from Resolume.*
 > plugins have been loaded into **Resolume Arena 7.29.0 on a Mac** and driven there over
 > Arena's REST API: both register with the right name, id and type, every control is as
 > declared with its default, every control changes Arena's own output, the Over at Mix 0 is
-> the clip exactly, and Sync follows Arena's tempo. It hasn't yet been
-> loaded into Resolume on Windows.
+> the clip exactly, and Sync follows Arena's tempo. On Windows, in Arena 7.27.1 on software
+> rendering (the fleet's Arena gate), both plugins load and register, and the source shows all
+> 46 controls as declared and renders.
 > Everything else is measured offline on an Apple Silicon Mac, by a harness that drives the
 > plugins' own classes in a headless GL context: flat paper is exactly the Paper colour under
 > any lamp, each face of a fold is lit by Lambert's formula to 3 × 10⁻⁸, a wall's shadow is
@@ -143,6 +144,16 @@ starts from Lines with Warp 0 and adds Layout Mix 0.3, Smooth 0.012, Hold 0.15 s
 - **Sync**: *Free* runs on the clock. *Beats* makes Flow strips a beat, locked to Resolume's
   bars, so the folds keep time when the tempo changes.
 
+### Flashing
+
+Broadcast and web guidance for photosensitive epilepsy draws the line at three flashes a
+second over a large part of the picture. At the defaults Fanfold is well under it. At an
+extreme it isn't: the source with **Flow** at its top, the fewest, widest **Rings** (Bands at
+0) and full **Depth** sweeps light and dark bands past a point about four times a second over
+a third of the frame. More bands, a lower Flow or less Depth bring it back under. The Over
+stayed under the line on all 33 of Resolume's demo clips at the settings tried. If your
+audience might include people with photosensitive epilepsy, keep Flow moderate on wide bands.
+
 ## SW Fanfold Over: your clip as the map
 
 The Over takes your clip's brightness, blurs it a little and holds it steady, and uses it as
@@ -251,6 +262,8 @@ Windows  %LOCALAPPDATA%\fanfold\logs\fanfold.YYYY-MM-DD.log
   three strips out.
 - **With Alternate, an odd Blades or Arms count** meets itself in the other colour along one
   line.
+- **Near the hub of Rings**, Louvre and Curl can show a row of dark dots, and Curl's edge can
+  look aliased there.
 - **Smooth's blur** hasn't been measured against a Gaussian, and **Sync Beats** isn't checked
   against a bar, only seen to follow Arena's tempo.
 - **Never in front of a live camera**, never in Avenue, never through a whole show.
