@@ -120,7 +120,50 @@ platform. Never built on Windows. A host-shaped loader (oxbow) reads both
 plugins' names, ids and types and renders through them. Everything below was
 built and measured on macOS (Apple Silicon).
 
-STATUS_TABLE
+What is measured, on this machine. Every pixel check runs at two rasters,
+640x360 and 320x180, and its tolerance is derived for each:
+
+| | |
+| --- | --- |
+| flat | Depth 0, warped, every layout and profile: the Paper colour to **1.4e-7**, against a bound of one 8-bit step |
+| Lambert | each face of a Concertina, three lamps and two orientations: the formula to **3e-8** (bound 1e-3, a quarter step; a degree of lamp moves it 1e-2) |
+| shadow | a Louvre wall at Lamp Size 0: **18.00** px a strip against the closed form Dλ/(D + tan e) = 18.07 (D 0.3, e 20°); 18.25 against 18.46 (D 0.6, e 35°); half those at half the raster. The bound is an eighth of a march stride short, an eighth of a pixel long |
+| penumbra | a 12° lamp: 10–90% across **13.7** px against the closed form 13.4 (bound 2.9); 6.8 against 6.7 at half the raster |
+| period | whole scores, exactly: 13 along a row of Lines, 6 from the centre of Rings, **5 and 12** per revolution of Blades and of Spiral |
+| flow | Flow 0.75 strips/s for 20 frames: the picture moved **10 px** (a quarter strip), 100% of pixels within 2 steps; after 2 whole strips, the first frame again |
+| clock | a host clock at 5e8 ms against one at 0, 150 frames: phases agree to **3e-11**, every pixel within a step |
+| resize | 640x360 to 480x270 mid-run: Flow's phase **identical**; the Over's held luma carried across, resampled, to 1.2e-7 |
+| GL state | viewport, program, framebuffer, vertex array, clear colour, blend and texture units 0–2 as the host left them, both plugins |
+| Over, Mix 0 | the clip **exactly** (0 difference), alpha too |
+| Over, ramp | a luma ramp at Bands 12: s runs 0.009 to 11.991, **12 strips**; inside the edges the source's Lines at 12/aspect bands, 100% (99.66% at 320x180) of pixels within 2 steps. The frame's edges differ, by design: a clip has nothing beyond its edge to cast a shadow in |
+| Over, still | a still clip: after 17 τ, ten more frames **identical bit for bit** (float32 settles a step to 2⁻²⁴ by ln 2²⁴ = 16.6 τ) |
+| Over, hold | a step in brightness: **0.63212** of it at τ (1 − 1/e = 0.63212), 0.86466 at 2τ, for τ 0.25 and 0.5 s |
+| software renderer | Apple's (what a GPU-less runner falls back to): flat, Lambert, period and Mix 0 pass there too |
+| negative controls | **12** deliberately wrong models, **all 12** detected |
+| mutants | **13** one-character changes to the shipped code, **all 13** caught |
+| dead controls | **41** source and **45** Over parameters, all live |
+| host probe | oxbow reads `SW Fanfold` FN01 source and `SW Fanfold Over` FN02 effect from the universal bundles and renders through both |
+
+Render cost (`fftest --bench`, ms a frame on Apple Silicon, glFinish both
+sides):
+
+| | 720p | 1080p | 4K |
+| --- | --- | --- | --- |
+| SW Fanfold, defaults | 0.12 | 0.28 | 1.73 |
+| SW Fanfold, Terrace on Rings | 0.11 | 0.28 | 1.07 |
+| SW Fanfold Over, defaults | 0.39 | 0.63 | 2.14 |
+| SW Fanfold Over, Layout Mix 0.5 | 0.39 | 0.63 | 2.11 |
+
+What is **not** verified, and is the honest limit of this release:
+
+- **It has never been in Resolume.** No Arena, no Avenue, no Windows build.
+- **Smooth's blur** is not measured against a Gaussian.
+- **Sync Beats** changes the picture (the sweep) but nothing holds it to a bar.
+- **A heightfield, a directional disc lamp, no bounce light.** Curl's roll is
+  drawn as seen from above, not as a sheet passing over itself. The shadow
+  march stops 3 strips out.
+- With Alternate, an odd Blades or Arms count meets itself in the other colour
+  along one line.
 
 Not in 0.1.0: audio input. An OpenFX port. A browser demo. A user guide.
 

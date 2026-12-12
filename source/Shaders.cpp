@@ -521,20 +521,36 @@ void main()
 // The Over's three passes before the sheet.
 //===========================================================================
 
-//The clip, and its luma (Rec. 709 weights on the values as delivered).
+//The clip, and its luma (Rec. 709 weights on the values as delivered), at
+//the blur's level: 2^lod clip texels on a side are averaged into one, Box
+//bilinear taps a side each landing on a texel corner, so each tap is the
+//exact mean of a 2x2 block. Box 0 reads the clip once (lod 0). Luma is linear
+//in rgb, so the mean's luma is the mean luma.
 const char* const kLumaFragment = R"(
 uniform sampler2D ClipIn;
 uniform vec2 ClipMaxUV;
+uniform vec2 ClipTexel;
+uniform int Box;
 in vec2 uv;
 out vec4 fragColour;
 void main()
 {
-	vec4 c     = texture( ClipIn, uv * ClipMaxUV );
+	vec2 at = uv * ClipMaxUV;
+	vec4 c  = vec4( 0.0 );
+	if( Box == 0 )
+		c = texture( ClipIn, at );
+	else
+	{
+		for( int j = 0; j < Box; ++j )
+			for( int i = 0; i < Box; ++i )
+				c += texture( ClipIn, at + ClipTexel * vec2( float( 2 * i + 1 - Box ), float( 2 * j + 1 - Box ) ) );
+		c /= float( Box * Box );
+	}
 	fragColour = vec4( c.rgb, dot( c.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) );
 }
 )";
 
-//Horizontal Gaussian, read from mip level Lod. Radius 0 is a copy.
+//Horizontal Gaussian at the level's own size. Radius 0 is a copy.
 const char* const kBlurFragment = R"(
 uniform sampler2D Source;
 uniform float Lod;

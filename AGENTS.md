@@ -64,10 +64,12 @@ counted from the host's bar phase.
 Y is Rec. 709 luma (0.2126, 0.7152, 0.0722) of the values as the host delivers
 them. Passes, all `PassBuffer`, allocated (`Ensure`) before any is bound:
 
-1. **luma** at the clip's raster, RGBA32F, mipmapped: rgb the clip, a its luma.
-2. **blur (horizontal)** from mip level `lod = floor(log2(σpx/3))` once σ is 6 px
-   or more, so the kernel is 3–6 texels whatever the raster; radius ceil(3σ).
-   Into `blurred`, at the level's size. Smooth 0 is a copy.
+1. **luma** at the blur's level size, RGBA32F: rgb the clip, a its luma. The
+   level is `lod = floor(log2(σpx/3))` once σ is 6 px or more, so the kernel
+   is 3–6 texels whatever the raster; each level texel is the mean of 2^lod
+   clip texels a side, read 2x2 at a time by bilinear taps on texel corners.
+2. **blur (horizontal)** into `blurred`, radius ceil(3σ). Smooth near 0 is a
+   copy.
 3. **hold (vertical + one-pole)** into `held[2]`, ping-pong:
    `held = prev + α (now − prev)`, α = 1 − exp(−dt/τ). First frame and τ = 0 are
    α = 1. Written as prev + α(now − prev), not mix(): on a still clip now − prev
@@ -129,6 +131,11 @@ Highlight mix(c, white, 0.55); the alternate ramp 0.1c / 0.55c.
   the last column and counts the edge apart.
 - **The penumbra check was blind at a 4° lamp**: 2.5 px of penumbra against a
   1.6 px bound. It uses a 12° lamp on 80 px strips now.
+- **glGenerateMipmap on RGBA32F is slow here**: the first Over built a
+  mipmapped luma at the clip's raster and read the blur from a level. It cost
+  4.5 ms a frame at 720p and 20.5 ms at 4K, 90% of it the mipmap build (found
+  by taking the call out and re-running `--bench`). The luma pass now writes
+  the level directly as a box mean: 0.39 ms at 720p, 2.1 ms at 4K.
 - **The software renderer's sin/normalize** land 2e-4 off the double model
   (this GPU, 3e-8). `--lambert`'s bound is a quarter step, 1e-3.
 - **Hold on a still clip does nothing**, so the sweep called it dead until the
@@ -166,8 +173,10 @@ one-character mutant that must fail (`tools/mutate.sh`, 13 of 13):
 - **Never loaded into Resolume.** `oxbow probe` reads both names, ids and types
   and `oxbow selftest` renders through both bundles; that is a host-shaped
   loader, not Arena.
-- The **blur's σ** is not measured: no check compares Smooth against a Gaussian.
-  The mip-level shortcut makes it approximate at large σ.
+- The **blur's σ** is not measured: no check compares Smooth against a
+  Gaussian, and the box prefilter (lod > 0, from σ ≥ 6 px) is exercised only
+  by the sweep and the looks, not by a numeric check. The box widens the
+  kernel by about 2^lod/√12 texels at full raster.
 - The disc lamp's **straight-horizon** approximation; no bounce light; a
   heightfield (no overhangs: Curl's roll is a projection, not a sheet that
   passes over itself).
