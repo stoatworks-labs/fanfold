@@ -443,7 +443,8 @@ Lit light( vec2 p )
 
 	Lit l;
 	l.nl    = max( dot( n, Lamp ), 0.0 );
-	l.V     = l.nl > 0.0 ? visibility( p, Depth * b.L * ( P.x + P.z ), b.L, thetaRef ) : 1.0;
+	//TestView 1 reads the band coordinate alone: no march for it.
+	l.V     = l.nl > 0.0 && TestView != 1 ? visibility( p, Depth * b.L * ( P.x + P.z ), b.L, thetaRef ) : 1.0;
 	l.shade = ( Ambient + ( 1.0 - Ambient ) * l.nl * l.V ) / flatShade();
 	l.s     = s;
 	l.odd   = float( int( P.z == 0.0 ? floor( s ) : P.z ) & 1 );

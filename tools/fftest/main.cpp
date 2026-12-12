@@ -753,11 +753,13 @@ int runLambert( const Perturb& perturb )
 					worst = std::max( worst, std::fabs( at( out, size.first, x, y, 0 ) - expect ) );
 					++read;
 				}
-			//The formula in float on the GPU: normalize, dot, a division.
-			//1e-4 is a few hundred float ulps of a value near 0.5, and a
-			//degree of lamp moves the shade by ~1e-2.
-			Check( read > 1000 && worst < 1.0e-4,
-			       fmt( "%dx%d turn %3.0f lamp %3.0f/%2.0f depth %.2f: %d pixels, worst %.1e (bound 1e-4)", size.first,
+			//The formula in float: normalize, dot, sin, a division. This GPU
+			//lands within 3e-8 of the double model; Apple's software renderer
+			//within 2e-4 (its sin and normalize are coarser). The bound is a
+			//quarter of an 8-bit step, 1e-3, and a degree of lamp moves the
+			//shade by ~1e-2: ten times the bound.
+			Check( read > 1000 && worst < 1.0e-3,
+			       fmt( "%dx%d turn %3.0f lamp %3.0f/%2.0f depth %.2f: %d pixels, worst %.1e (bound 1e-3)", size.first,
 			            size.second, c.angle, c.azimuth, c.elevation, c.depth, read, worst ) );
 		}
 	return 0;
