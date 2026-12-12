@@ -9,6 +9,11 @@
         fftest --over --out /tmp/over.png  the Over, on the harness's portrait
         fftest --list [--over]             every parameter, kind and default
         fftest --set "Layout=Rings"        by name; an option by its element's name
+        fftest [--over] --pipe             raw RGBA frames in on stdin, out on stdout
+        fftest [--over] --film N           N frames, raw RGBA on stdout
+
+    `--script` is the fleet's cue format for --pipe/--film: `frame  Name  value`,
+    ramped between cues (options, booleans and events step).
 
     The claims, the source:
 
@@ -46,15 +51,21 @@
 #include <OpenGL/gl3.h>
 #include <zlib.h>
 
+#include <unistd.h>
+
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <csignal>
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
 #include <functional>
+#include <map>
 #include <set>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -399,6 +410,7 @@ struct Rig
 	double timeOrigin = 0.0;  ///< in the host's unit
 	double timeScale  = 1.0;  ///< host units a second
 	bool beat         = false;///< feed a 120 BPM transport
+	double bpm        = 0.0;  ///< feed a transport at this tempo (0: --beat's 120, if set)
 	bool moving       = false;///< the Over's portrait sways from side to side
 
 	ProcessOpenGLStruct process    = {};
@@ -470,6 +482,14 @@ struct Rig
 		process.inputTextures                           = inputs;
 	}
 
+	/// A new picture into the Over's input texture, same size (--pipe).
+	void Upload( const Floats& picture )
+	{
+		glBindTexture( GL_TEXTURE_2D, inputTexture );
+		glTexSubImage2D( GL_TEXTURE_2D, 0, 0, 0, width, height, GL_RGBA, GL_FLOAT, picture.data() );
+		glBindTexture( GL_TEXTURE_2D, 0 );
+	}
+
 	/// A new raster mid-run, as a host does it: a new viewport (and, for the
 	/// Over, a new clip size). The plugin is NOT re-initialised.
 	bool Resize( int w, int h, const Floats* picture = nullptr )
@@ -520,8 +540,11 @@ struct Rig
 		{
 			const double seconds = static_cast< double >( frame ) / fps;
 			plugin.SetTime( timeOrigin + seconds * timeScale );
-			if( beat )
-				plugin.SetBeatInfo( 120.0f, static_cast< float >( std::fmod( seconds / 2.0, 1.0 ) ) );
+			if( beat || bpm > 0.0 )
+			{
+				const double tempo = bpm > 0.0 ? bpm : 120.0;
+				plugin.SetBeatInfo( static_cast< float >( tempo ), static_cast< float >( std::fmod( seconds * tempo / 240.0, 1.0 ) ) );
+			}
 			if( moving && plugin.IsEffect() )
 				SetInput( portrait( width, height, 0.08 * std::sin( 2.0 * kPi * seconds ) ), width, height );
 			++frame;
@@ -1477,6 +1500,215 @@ int runBench()
 	return 0;
 }
 
+//===========================================================================
+// --pipe and --film: the fleet's frame format, which the video renders
+// through. Raw RGBA, top row first, on the synthetic 60 fps clock, with a
+// transport at --bpm (120 unless told otherwise; 0 sends none). --pipe reads
+// a frame from stdin for every frame it writes (the Over's clip; the source
+// reads it and only keeps the pace); --film N renders N frames (the Over on
+// the harness's portrait, swaying).
+//===========================================================================
+using Track = std::vector< std::pair< int, float > >;
+
+struct Cue
+{
+	Track track;
+	bool ramp = true;
+};
+
+bool stepsBetweenCues( unsigned int type )
+{
+	return type == FF_TYPE_OPTION || type == FF_TYPE_BOOLEAN || type == FF_TYPE_EVENT || type == FF_TYPE_INTEGER;
+}
+
+float valueAt( const Track& track, int frame, bool ramp )
+{
+	if( frame <= track.front().first )
+		return track.front().second;
+	if( frame >= track.back().first )
+		return track.back().second;
+	for( size_t i = 0; i + 1 < track.size(); ++i )
+	{
+		const auto& a = track[ i ];
+		const auto& b = track[ i + 1 ];
+		if( frame >= a.first && frame < b.first )
+		{
+			if( !ramp )
+				return a.second;
+			const float t = static_cast< float >( frame - a.first ) / static_cast< float >( b.first - a.first );
+			return a.second + ( b.second - a.second ) * t;
+		}
+	}
+	return track.back().second;
+}
+
+/// A cue line is `frame  Name  value`: the name is the longest run of words
+/// that is a parameter, the rest its value -- a number, or an option's
+/// element by name. Anything else is refused, never read as 0.
+bool bindScript( FanfoldPlugin& plugin, std::istream& in, const std::string& path, std::map< unsigned int, Cue >& out, std::string& error )
+{
+	const std::vector< NamedParameter > known = listParameters( plugin );
+	std::string line;
+	int lineNumber = 0;
+	while( std::getline( in, line ) )
+	{
+		++lineNumber;
+		const size_t hash = line.find( '#' );
+		if( hash != std::string::npos )
+			line.erase( hash );
+		std::istringstream words( line );
+		int frame = 0;
+		if( !( words >> frame ) )
+			continue;
+		std::vector< std::string > parts;
+		std::string word;
+		while( words >> word )
+			parts.push_back( word );
+		const NamedParameter* found = nullptr;
+		size_t used                 = 0;
+		for( size_t n = parts.size() > 0 ? parts.size() - 1 : 0; n >= 1 && found == nullptr; --n )
+		{
+			std::string name = parts[ 0 ];
+			for( size_t i = 1; i < n; ++i )
+				name += " " + parts[ i ];
+			for( const NamedParameter& p : known )
+				if( p.name == name )
+				{
+					found = &p;
+					used  = n;
+				}
+		}
+		if( found == nullptr )
+		{
+			error = path + ":" + std::to_string( lineNumber ) + ": names no parameter (try --list)";
+			return false;
+		}
+		std::string value = parts[ used ];
+		for( size_t i = used + 1; i < parts.size(); ++i )
+			value += " " + parts[ i ];
+		float v      = 0.0f;
+		bool matched = false;
+		if( found->type == FF_TYPE_OPTION )
+			for( unsigned int e = 0; e < plugin.GetNumParamElements( found->index ); ++e )
+				if( value == plugin.GetParamElementName( found->index, e ) )
+				{
+					v       = static_cast< float >( e );
+					matched = true;
+				}
+		if( !matched )
+		{
+			char* end = nullptr;
+			v         = std::strtof( value.c_str(), &end );
+			if( value.empty() || end == value.c_str() || *end != '\0' )
+			{
+				error = path + ":" + std::to_string( lineNumber ) + ": '" + value + "' is not a number" +
+				        ( found->type == FF_TYPE_OPTION ? " or an option of " + found->name : "" );
+				return false;
+			}
+		}
+		Cue& cue = out[ found->index ];
+		cue.ramp = !stepsBetweenCues( found->type );
+		cue.track.emplace_back( frame, v );
+	}
+	for( auto& entry : out )
+		std::stable_sort( entry.second.track.begin(), entry.second.track.end(),
+		                  []( const std::pair< int, float >& a, const std::pair< int, float >& b ) { return a.first < b.first; } );
+	return true;
+}
+
+int runPipe( bool over, int width, int height, double bpm, const std::string& scriptPath, int count, bool readStdin,
+             const std::vector< std::string >& settings )
+{
+	Rig rig( over );
+	if( !rig.Init( width, height ) )
+		return 1;
+	rig.bpm    = bpm;
+	rig.moving = over && !readStdin;
+	for( const std::string& setting : settings )
+	{
+		std::string error;
+		if( !applySetting( rig.plugin, setting, error ) )
+		{
+			std::fprintf( stderr, "--set %s: %s\n", setting.c_str(), error.c_str() );
+			return 2;
+		}
+	}
+	std::map< unsigned int, Cue > automation;
+	if( !scriptPath.empty() )
+	{
+		std::ifstream file( scriptPath );
+		std::string error;
+		if( !file )
+			error = "cannot open " + scriptPath;
+		else
+			bindScript( rig.plugin, file, scriptPath, automation, error );
+		if( !error.empty() )
+		{
+			std::fprintf( stderr, "%s\n", error.c_str() );
+			return 2;
+		}
+	}
+
+	Bytes in( static_cast< size_t >( width ) * height * 4 );
+	Floats picture( in.size() );
+	for( int index = 0; readStdin || index < count; ++index )
+	{
+		if( readStdin )
+		{
+			size_t filled = 0;
+			while( filled < in.size() )
+			{
+				const ssize_t got = read( STDIN_FILENO, in.data() + filled, in.size() - filled );
+				if( got <= 0 )
+					break;
+				filled += static_cast< size_t >( got );
+			}
+			//A partial frame is the end of the stream, never a frame.
+			if( filled < in.size() )
+			{
+				if( filled > 0 )
+					std::fprintf( stderr, "partial frame at the end (%zu of %zu bytes): dropped\n", filled, in.size() );
+				break;
+			}
+			if( over )
+			{
+				for( int y = 0; y < height; ++y )
+					for( int x = 0; x < width * 4; ++x )
+						picture[ static_cast< size_t >( height - 1 - y ) * width * 4 + x ] = in[ static_cast< size_t >( y ) * width * 4 + x ] / 255.0f;
+				rig.Upload( picture );
+			}
+		}
+		//A track does nothing before its first key: a press cued at frame 30
+		//must not be held from frame 0.
+		for( const auto& cue : automation )
+			if( index >= cue.second.track.front().first || cue.second.ramp )
+				rig.plugin.SetFloatParameter( cue.first, valueAt( cue.second.track, index, cue.second.ramp ) );
+		if( !rig.Render( 1 ) )
+			return 1;
+
+		const Floats out = rig.Output();
+		Bytes bytes( in.size() );
+		for( int y = 0; y < height; ++y )
+			for( int x = 0; x < width * 4; ++x )
+				bytes[ static_cast< size_t >( y ) * width * 4 + x ] = static_cast< unsigned char >(
+					std::lround( std::clamp( out[ static_cast< size_t >( height - 1 - y ) * width * 4 + x ], 0.0f, 1.0f ) * 255.0f ) );
+		size_t written = 0;
+		while( written < bytes.size() )
+		{
+			const ssize_t put = write( STDOUT_FILENO, bytes.data() + written, bytes.size() - written );
+			//The reader has gone. SIGPIPE is ignored in main(), so this is
+			//EPIPE and not a silent 141: say so and stop.
+			if( put <= 0 )
+			{
+				std::fprintf( stderr, "stdout closed at frame %d\n", index );
+				return 1;
+			}
+			written += static_cast< size_t >( put );
+		}
+	}
+	return 0;
+}
+
 } // namespace
 
 int main( int argc, char** argv )
@@ -1485,7 +1717,9 @@ int main( int argc, char** argv )
 	std::vector< std::string > settings;
 	int width = 1280, height = 720, frames = 3;
 	bool over = false, beat = false, moving = false;
-	std::string mode;
+	double bpm = 120.0;
+	int filmFrames = 0;
+	std::string mode, scriptPath;
 
 	for( int i = 1; i < argc; ++i )
 	{
@@ -1501,7 +1735,11 @@ int main( int argc, char** argv )
 			             "  --beat            drive a 120 BPM transport\n"
 			             "  --moving          the Over's portrait sways side to side, once a second\n"
 			             "  --set \"Name=V\"    a parameter by name; an option by number or element name\n"
-			             "  --list            every parameter, kind and default, then exit\n\n"
+			             "  --list            every parameter, kind and default, then exit\n"
+			             "  --pipe            raw RGBA frames in on stdin, out on stdout (the Over's clip)\n"
+			             "  --film N          N frames, raw RGBA on stdout (the Over on its swaying portrait)\n"
+			             "  --script PATH     cues for --pipe/--film: 'frame Name value', ramped (options step)\n"
+			             "  --bpm N           --pipe/--film's transport (default 120; 0 sends none)\n\n"
 			             "  --offline --flat --lambert --shadow --period --flow --clock --resize --state\n"
 			             "  --mix0 --ramp --still --hold --negative --bench\n" );
 			return 0;
@@ -1520,6 +1758,17 @@ int main( int argc, char** argv )
 			moving = true;
 		else if( argument == "--list" )
 			mode = "list";
+		else if( argument == "--pipe" )
+			mode = "pipe";
+		else if( argument == "--film" && hasNext )
+		{
+			mode       = "film";
+			filmFrames = std::max( 1, std::atoi( argv[ ++i ] ) );
+		}
+		else if( argument == "--script" && hasNext )
+			scriptPath = argv[ ++i ];
+		else if( argument == "--bpm" && hasNext )
+			bpm = std::strtod( argv[ ++i ], nullptr );
 		else if( argument == "--size" && hasNext )
 		{
 			const std::string value = argv[ ++i ];
@@ -1569,6 +1818,10 @@ int main( int argc, char** argv )
 		return g_failures == 0 ? 0 : 1;
 	}
 
+	//A reader that hangs up must end --pipe/--film with exit 1 and a message,
+	//not SIGPIPE's silent 141: ignored here, the write fails with EPIPE.
+	std::signal( SIGPIPE, SIG_IGN );
+
 	CGLContextObj context = createContext();
 	if( context == nullptr )
 	{
@@ -1578,7 +1831,9 @@ int main( int argc, char** argv )
 
 	int result = 0;
 	const Perturb none;
-	if( mode.empty() )
+	if( mode == "pipe" || mode == "film" )
+		result = runPipe( over, width, height, bpm, scriptPath, mode == "film" ? filmFrames : 0, mode == "pipe", settings );
+	else if( mode.empty() )
 	{
 		Rig rig( over );
 		if( !rig.Init( width, height ) )

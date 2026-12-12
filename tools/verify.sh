@@ -240,6 +240,59 @@ rm -rf "$tmp"
 echo "ok   option names accepted; a misspelt option, a non-number and an unknown name refused (exit 2)"
 
 #---------------------------------------------------------------------------
+step "Pipe"
+#---------------------------------------------------------------------------
+# The fleet's --pipe frame format, which the video renders through, for both
+# plugins. Two and a half frames in must be exactly two out and a clean exit --
+# a partial frame is the end of the stream, never a frame -- --film N must be N
+# frames, a cue naming no parameter and a --set that is not a number or an
+# option must be refused, a cue sheet must be read, and a reader that hangs up
+# must end the run with exit 1, not SIGPIPE's silent 141.
+frame=$(( 64 * 36 * 4 ))
+raw=$( mktemp ); cues=$( mktemp ); out=$( mktemp )
+for flavour in "" "--over"; do
+	label=${flavour:-source}
+	head -c $(( frame * 5 / 2 )) /dev/zero > "$raw"
+	status=0
+	"$FFTEST" $flavour --pipe --size 64x36 < "$raw" > "$out" 2>/dev/null || status=$?
+	got=$( wc -c < "$out" | tr -d ' ' )
+	[[ "$status" -eq 0 && "$got" == "$(( frame * 2 ))" ]] \
+		|| fail "$label: 2.5 frames in gave $got bytes out (want $(( frame * 2 ))), exit $status"
+	status=0
+	"$FFTEST" $flavour --film 3 --size 64x36 > "$out" 2>/dev/null || status=$?
+	got=$( wc -c < "$out" | tr -d ' ' )
+	[[ "$status" -eq 0 && "$got" == "$(( frame * 3 ))" ]] || fail "$label: --film 3 gave $got bytes, exit $status"
+	printf '0 Layout Rings\n0 Bands 0.2\n2 Bands 0.8\n' > "$cues"
+	status=0
+	"$FFTEST" $flavour --film 3 --size 64x36 --script "$cues" > "$out" 2>/dev/null || status=$?
+	got=$( wc -c < "$out" | tr -d ' ' )
+	[[ "$status" -eq 0 && "$got" == "$(( frame * 3 ))" ]] || fail "$label: a good cue sheet gave $got bytes, exit $status"
+	# Read from a file, not a pipe: a writer killed by SIGPIPE would fail the
+	# pipeline whatever fftest did, and the refusal would pass for the wrong reason.
+	printf '0 No Such Control 0.5\n' > "$cues"
+	status=0
+	"$FFTEST" $flavour --pipe --size 64x36 --script "$cues" < "$raw" >/dev/null 2>&1 || status=$?
+	[[ "$status" -eq 2 ]] || fail "$label: a cue naming no parameter gave exit $status, not 2"
+	printf '0 Layout Hexes\n' > "$cues"
+	status=0
+	"$FFTEST" $flavour --pipe --size 64x36 --script "$cues" < "$raw" >/dev/null 2>&1 || status=$?
+	[[ "$status" -eq 2 ]] || fail "$label: a cue naming no option gave exit $status, not 2"
+	status=0
+	"$FFTEST" $flavour --film 1 --size 64x36 --set "Layout=Hexes" >/dev/null 2>&1 || status=$?
+	[[ "$status" -eq 2 ]] || fail "$label: --set 'Layout=Hexes' (no such option) gave exit $status, not 2"
+	head -c $(( frame * 20 )) /dev/zero > "$raw"
+	set +e
+	"$FFTEST" $flavour --pipe --size 64x36 < "$raw" 2>/dev/null | head -c 1 >/dev/null
+	s1=${PIPESTATUS[0]}
+	"$FFTEST" $flavour --film 20 --size 64x36 2>/dev/null | head -c 1 >/dev/null
+	s2=${PIPESTATUS[0]}
+	set -e
+	[[ "$s1" -eq 1 && "$s2" -eq 1 ]] || fail "$label: a closed stdout gave exit $s1 (--pipe), $s2 (--film), not 1"
+	echo "ok   $label: 2.5 frames in, exactly 2 out; --film 3 is 3; cues read; a bad cue and a bad option refused (exit 2); | head -c 1 exits 1, not 141"
+done
+rm -f "$raw" "$cues" "$out"
+
+#---------------------------------------------------------------------------
 step "Sweep"
 #---------------------------------------------------------------------------
 python3 tools/sweep.py --build "$BUILD" || fail "a control made no difference"

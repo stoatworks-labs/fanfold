@@ -24,6 +24,8 @@ Over's passes or the clock.
 - Render offline: `./build/fftest --out /tmp/frame.png --set "Layout=Rings" --set "Palette=Steel"`
 - The Over, on the harness's synthetic portrait: `./build/fftest --over --out /tmp/over.png`
 - List parameters: `./build/fftest --list [--over]`
+- Video frames (the fleet's format): `./build/fftest [--over] --pipe [--script cues] < clip.rgba > out.rgba`,
+  or `--film N`; raw RGBA, top row first, 60 fps, a transport at `--bpm` (120).
 - The looks in `docs/looks/`: `tools/looks.sh`
 
 ## Verify
