@@ -1,71 +1,90 @@
 # Attributions
 
-fanfold is built on other people's work. This file lists what that work is,
-who did it, and what it is doing here.
+Fanfold is built on other people's work. This file lists what that work is, who did
+it, and what it is doing here.
 
-> **Provisional.** Across the fleet this file is generated from master lists in
-> `stoatworks-backend` by `scripts/sync-attributions.py`. fanfold is not yet
-> registered there, so this copy is hand-written. Registering it and re-running
-> the sync is the fix.
+It is generated — the master lists live in the `stoatworks-backend` repo and are
+pushed out by `scripts/sync-attributions.py`. Edit it there, not here.
+
+## Code we derived from other people's work
+
+Someone else solved this first, and this project would not exist in its current form without their work.
+
+### The plugins' shape, the harness and the tooling — Stoatworks tinsel, crumple and isohypse
+
+<https://github.com/stoatworks-labs/isohypse>  
+Licence: MIT  
+Copyright: Stoatworks Labs
+
+Two registrations on one core and the host-clock unit vote are isohypse's; the harness's rig and PNG writer, --set by display name, tools/verify.sh, tools/mutate.sh, tools/glslc.sh, tools/sweep.py, the CI and release workflows and scripts/release-lib.sh are tinsel's and crumple's. All adapted.
+
+### The pass buffers, the GL state guard and the log — Stoatworks tinsel and crumple, from millpond and radar
+
+<https://github.com/stoatworks-labs/tinsel>  
+Licence: MIT  
+Copyright: Stoatworks Labs
+
+source/PassBuffer.{h,cpp} and source/Diag.{h,cpp} (millpond's), and source/GLState.h (radar's, which is vectrix's, from resolume-scopes): the host's GL state captured and put back. Adapted.
+
+### The harness's frame pipe and cue sheets — Stoatworks haze
+
+<https://github.com/stoatworks-labs/haze>  
+Licence: MIT  
+Copyright: Stoatworks Labs
+
+fftest's --pipe, --film and --script (raw RGBA frames, the fleet's cue format, SIGPIPE ignored so a closed stdout exits 1) and verify.sh's Pipe step are haze's hztest, adapted.
 
 ## Third-party code this project uses
 
+Libraries, SDKs and frameworks the project is built on or bundles.
+
 ### Resolume FFGL SDK
 
-<https://github.com/resolume/ffgl>
-Licence: BSD-3-Clause
+<https://github.com/resolume/ffgl>  
+Licence: BSD-3-Clause  
 Copyright: FreeFrame
 
-Vendored as a git submodule at `external/ffgl`, pinned to `b1afaf9`.
+Vendored as a git submodule at external/ffgl (third_party/ffgl in oxbow).
 
-The plugin ABI itself. An FFGL plugin is defined by this SDK's headers -- there
-is no other way to be loadable by Resolume Arena and Avenue.
+The plugin ABI itself. An FFGL effect or source is defined by this SDK's headers — there is no other way to be loadable by Resolume Arena and Avenue.
 
-### GLEW -- the OpenGL Extension Wrangler Library
+### GLEW — the OpenGL Extension Wrangler Library
 
-<https://github.com/nigels-com/glew>
-Licence: BSD-3-Clause (with Mesa 3-D and Khronos components)
+<https://github.com/nigels-com/glew>  
+Licence: BSD-3-Clause (with Mesa 3-D and Khronos components)  
 Copyright: Milan Ikits, Marcelo E. Magallon and Lev Povalahev
 
-Windows only, from vcpkg, statically linked. macOS uses the system OpenGL
-framework instead.
+Arrives inside the FFGL submodule at external/ffgl/deps/glew-2.1.0. Not fetched separately.
 
-### zlib
+Resolves OpenGL entry points on Windows, where the system headers stop at OpenGL 1.1.
 
-<https://zlib.net>
-Licence: zlib
-Copyright: Jean-loup Gailly and Mark Adler
+### libpng
 
-Ships with macOS. The offline harness links it to deflate its PNG output.
-Nothing in the shipped plugins uses it.
+<http://www.libpng.org/pub/png/libpng.html>  
+Licence: PNG Reference Library License (libpng)  
+Copyright: the PNG Reference Library authors
 
-## Work from elsewhere in the fleet
+Arrives inside the FFGL submodule, under the SDK's CustomThumbnail sample.
 
-### tinsel, crumple, isohypse
+Part of the upstream SDK tree rather than something these plugins call directly — listed because it is present in the checkout.
 
-<https://github.com/stoatworks-labs>
-Licence: MIT
-Copyright: Stoatworks Labs
+## Inspirations
 
-`PassBuffer`, `GLState.h`, `Diag`, the About block, the harness plumbing,
-`tools/sweep.py`, `tools/verify.sh`, `tools/mutate.sh`, `tools/glslc.sh`, the
-workflows and `scripts/release-lib.sh`; the host-clock unit vote and the
-two-registration shape from isohypse.
+What this set out to be. No code, assets or binaries from any of these were used or examined — the debt is to the idea.
 
-## Method
+### Shaded paper bands and cut-paper layers
 
-Described in books and papers, not copied from anyone's source:
+A look common in ISF shader demos and paper-craft illustration: strips lit light to dark with a hard step where one overlaps the next, curved fan blades, stacked cut-paper layers. Built from the folding and the lighting; no shader source was consulted.
 
-- Lambert diffuse shading; heightfield shadows by horizon marching; the visible
-  fraction of a disc light source cut by a straight horizon (the circular
-  segment area).
-- Logarithmic spirals, Archimedean spirals and polygon distance functions as
-  band coordinates; value noise with an analytic gradient.
-- Rec. 709 luma; separable Gaussian blur; a one-pole low-pass filter.
-- The look -- shaded paper bands, curved fan blades, stacked cut-paper layers --
-  after a style common in ISF shader demos; no shader source was consulted.
+## Standards and published specifications
+
+What the implementation is measured against.
+
+- **Lambert's cosine law** — Each face's diffuse shade, normalised to flat paper (source/Shaders.cpp); fftest --lambert holds each face of a fold to the formula and --flat holds flat paper to the Paper colour.
+- **Horizon-marched heightfield shadows and a disc light source** — A wall's shadow marched toward the lamp over the real height field, and a disc lamp's visible fraction above a straight horizon as a circular segment's area; fftest --shadow checks the length Dλ/(D + tan e) and the penumbra's width against their closed forms.
+- **Logarithmic and Archimedean spirals, polygon distance functions** — The band coordinates of Blades, Spiral and Polygon; fftest --period requires whole scores along a line and per revolution.
+- **Rec. ITU-R BT.709 luma** — The Over's brightness, before its separable Gaussian blur and its one-pole hold (fftest --hold checks 1 − 1/e at τ).
 
 ## Getting this wrong
 
-If your work is here and the description is inaccurate, the licence is wrong, or
-you would rather not be listed -- open an issue and it will be fixed.
+If your work is here and the description is inaccurate, the licence is wrong, or you would rather not be listed — open an issue and it will be fixed.

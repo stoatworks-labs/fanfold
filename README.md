@@ -191,7 +191,10 @@ What is **not** verified, and is the honest limit of this release:
 - With Alternate, an odd Blades or Arms count meets itself in the other colour
   along one line.
 
-Not in 0.1.0: audio input. An OpenFX port. A browser demo. A user guide.
+Not in 0.1.0: audio input. An OpenFX port. A browser demo.
+
+The [user guide](docs/USER-GUIDE.md) ([on the site](https://stoatworks-labs.com/software/fanfold/guide/))
+covers every control, the Over, recipes and what to do when it looks wrong.
 
 ## Build
 
@@ -227,7 +230,7 @@ are universal (arm64 + x86_64); Windows needs GLEW via vcpkg.
     tools/verify.sh                             all of it, from a fresh universal build
 
 <!-- attributions:start -->
-This project is built on other people's work -- see [ATTRIBUTIONS.md](ATTRIBUTIONS.md).
+This project is built on other people's work — see [ATTRIBUTIONS.md](ATTRIBUTIONS.md).
 <!-- attributions:end -->
 
 ## Licence
