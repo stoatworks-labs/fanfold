@@ -119,7 +119,8 @@ same sheet at any raster.
 ## Status
 
 **v0.1.0, 2026-12-12, and honestly early.** Loaded into Resolume Arena 7.29.0 on
-macOS (below); never on Windows, never built there. A host-shaped loader (oxbow)
+macOS (below). The Windows build compiles in CI; it has not yet been through
+Resolume on Windows. A host-shaped loader (oxbow)
 reads both plugins' names, ids and types and renders through them. Everything
 below was built and measured on macOS (Apple Silicon).
 
@@ -131,7 +132,9 @@ snapshots (1920x1080), in a fresh composition:
 - **Both register** with the right name, id and type: `SW Fanfold` FN01 as a video
   source, `SW Fanfold Over` FN02 as a video effect. Nothing in Arena's log.
 - **The control surface is as declared**: 45 and 49 parameters (plus Arena's own
-  Opacity on the effect), in order, every default as the harness lists it.
+  Opacity on the effect), in order, every default as the harness lists it. The
+  release has 46 and 50: registering with the fleet added the About block's User
+  guide button.
 - **The source renders as the harness does**, grain and all.
 - **Every control is live in Arena's output**: 41 of 41 on the source and 44 of 44
   on the Over, each measured against a zero noise floor (Flow, Spin, Orbit and
@@ -142,7 +145,7 @@ snapshots (1920x1080), in a fresh composition:
   that 120 BPM asks for at 90 px a strip).
 - **Over, Mix 0** on `Beat 001.mov`: Arena's output equals the bare clip, **0**
   difference over the whole frame.
-- Not tried in Arena: a live camera, Windows, other GPUs. A clip smaller than the
+- Not tried in Arena: a live camera, other GPUs, and (here) Windows. A clip smaller than the
   composition gets paper over its empty margin (the Over's output is opaque by
   design).
 
@@ -182,7 +185,8 @@ sides):
 
 What is **not** verified, and is the honest limit of this release:
 
-- **Not in Avenue, not on Windows**, and not yet in front of a live camera.
+- **Not in Avenue, not yet through Resolume on Windows**, and not yet in front of a
+  live camera.
 - **Smooth's blur** is not measured against a Gaussian.
 - **Sync Beats** changes the picture (the sweep) but nothing holds it to a bar.
 - **A heightfield, a directional disc lamp, no bounce light.** Curl's roll is

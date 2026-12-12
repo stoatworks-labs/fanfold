@@ -187,7 +187,7 @@ one-character mutant that must fail (`tools/mutate.sh`, 13 of 13):
 - Waves at an amplitude larger than a strip, and a lamp running along the
   strips, give hard-edged shadow blocks from the bounded march. Not wrong by
   the model; not pretty either.
-- **Windows** has never been built. The CMake has the WIN32 branch from crumple.
+- **Windows** compiles in CI (release.yml); not yet run in Resolume there.
 - **Sync Beats** is exercised by the sweep (it changes the picture) but no
   check holds it to a bar.
 
