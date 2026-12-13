@@ -24,8 +24,8 @@ not captured from Resolume.*
 > Arena's REST API: both register with the right name, id and type, every control is as
 > declared with its default, every control changes Arena's own output, the Over at Mix 0 is
 > the clip exactly, and Sync follows Arena's tempo. On Windows, in Arena 7.27.1 on software
-> rendering (the fleet's Arena gate), both plugins load and register, and the source shows all
-> 46 controls as declared and renders.
+> rendering (the fleet's Arena gate), both plugins load, register, show every control as
+> declared and render, the controls move the picture, and Arena's log stays clean.
 > Everything else is measured offline on an Apple Silicon Mac, by a harness that drives the
 > plugins' own classes in a headless GL context: flat paper is exactly the Paper colour under
 > any lamp, each face of a fold is lit by Lambert's formula to 3 × 10⁻⁸, a wall's shadow is

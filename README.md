@@ -169,18 +169,19 @@ below was built and measured on macOS (Apple Silicon).
 The fleet's Arena gate (plugin-bench `arena/arenaprobe.py`, expectations in
 `expect/fanfold.json`) ran the release workflow's Windows build of 7356778, whose
 code is the tag's, in Arena 7.27.1 on win-lab: a VM with software rendering
-(llvmpipe), no GPU and no sound device. Both DLLs load, and register as
-`SW Fanfold` (FN01, a source) and `SW Fanfold Over` (FN02, an effect). The source
-is in Arena's source list, its 46 controls (with the User guide button) match
-their names, order, types, ranges and defaults, the two names at the 16-character
-limit are whole, and it renders (frame std 71.1).
-
-The gate stopped there: both runs lost Arena (the first to Windows updates
-restarting it about five minutes after boot, the second when Arena stopped
-answering on a host short of memory, about an hour and a half into the source's
-per-control checks). So on Windows the Over's controls and render, the per-control
-check and the log check are **not yet done**; the Over has only been seen to load
-and register there.
+(llvmpipe), no GPU and no sound device. The full run, on 2026-12-13: **14 passed,
+1 failed, 1 skipped**. Both DLLs load and register as `SW Fanfold` (FN01, a source)
+and `SW Fanfold Over` (FN02, an effect); both are listed, their 46 and 51 controls
+(with the User guide button, and Arena's Opacity on the Over) match their names,
+order, types, ranges and defaults, the names at the 16-character limit are whole,
+both render, 45 of the Over's controls move the picture (Hold is inert over a still
+carrier), Arena's log is clean and Arena survived. The one failure was the
+expectation's, not the plugin's: it probed Angle at 0 and 1, which are 0° and 360°,
+the same turn, and measured Bands on Blades, which take their count from Blades. With
+Angle probed at 0° and 90° and Bands on Lines, a targeted re-run found both move the
+picture. The source's other controls were measured in the full run and passed with
+them (its verdict line names only the two). Two earlier runs lost Arena: once to
+Windows updates restarting it after boot, once on a host short of memory.
 
 ### In Resolume Arena 7.29.0, on macOS (2026-12-12)
 
