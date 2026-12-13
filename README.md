@@ -62,6 +62,14 @@ macOS builds are signed and notarised and open normally. The Windows builds are 
 
 <!-- downloads:end -->
 
+## Video
+
+> **Photosensitivity warning:** at some settings these plugins can sweep light and dark bands
+> past fast enough to flash. Measured frame by frame, nothing in the video goes over three
+> flashes a second.
+
+[![Fanfold: folded, shaded paper strips, for Resolume](docs/video-thumb.png)](https://www.youtube.com/watch?v=wvYV7obN6iw)
+
 ## The one idea
 
 **A sheet of paper, scored along a band coordinate and folded.** Every layout
